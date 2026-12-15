@@ -9,7 +9,7 @@ spring:
             - id: servicio-usuarios
               uri: lb://usuario-service
               predicates:
-                - Path=/api/usuarios/**
+                - Path=/api/usuarios/**,/api/soporte/**
             - id: servicio-productos
               uri: lb://producto-service
               predicates:

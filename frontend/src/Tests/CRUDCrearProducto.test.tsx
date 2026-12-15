@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { repositorioProductos } from '../data/productRepository';
 
-test('CRUD CREATE agrega un producto al repositorio simulado', () => {
+test('El repositorio agrega un producto nuevo', () => {
   const before = repositorioProductos.obtenerTodos();
   const product = {
     Codigo: 'MI001', Categoria: 'Micrófonos', Nombre: 'Micrófono dinámico',

@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import FormularioLogin from '../components/organisms/LoginForm';
 
-test('muestra errores cuando se intenta iniciar sesión con los campos vacios', () => {
+test('muestra errores cuando se intenta iniciar sesión con los campos vacíos', () => {
   const onLogin = vi.fn();
 
   render(<FormularioLogin alIniciarSesion={onLogin} />);

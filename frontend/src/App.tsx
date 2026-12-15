@@ -5,27 +5,37 @@ import Encabezado from './components/organisms/Header';
 import InicioSesion from './pages/Login';
 import Registro from './pages/Register';
 import Inicio from './pages/Home';
+import Ayuda from './pages/Help';
 import Catalogo from './pages/Catalog';
 import Tienda from './pages/Store';
 import Pedidos from './pages/Orders';
 import Inventario from './pages/Stock';
 import Usuarios from './pages/Users';
 import DetalleProducto from './pages/ProductDetail';
+import Checkout from './pages/Checkout';
 import Boton from './components/atoms/Button';
+import ImagenProducto from './components/atoms/ProductImage';
 import {
   cerrarSesionGuardada,
   notificacionesApi,
   obtenerSesionGuardada,
-  pedidosApi,
   productosApi,
   usuariosApi,
 } from './services/api';
+
+import { guardarCarrito, leerCarrito, resolverCarrito } from './services/carrito';
 
 export default function Aplicacion() {
   const [sesion, establecerSesion] = useState<Sesion | null>(() => obtenerSesionGuardada());
   const [productos, establecerProductos] = useState<Producto[]>([]);
   const [usuarios, establecerUsuarios] = useState<Usuario[]>([]);
-  const [carrito, establecerCarrito] = useState<{ producto: Producto; cantidad: number }[]>([]);
+  const [cantidades, establecerCantidades] = useState(() => leerCarrito(sesion?.id));
+  const carrito = resolverCarrito(cantidades, productos);
+
+  useEffect(() => {
+    guardarCarrito(cantidades, sesion?.id);
+  }, [cantidades, sesion?.id]);
+
   const [carritoAbierto, establecerCarritoAbierto] = useState(false);
   const [notificaciones, establecerNotificaciones] = useState<Notificacion[]>([]);
   const [notificacionesAbiertas, establecerNotificacionesAbiertas] = useState(false);
@@ -75,6 +85,7 @@ export default function Aplicacion() {
       .catch(() => {
         cerrarSesionGuardada();
         establecerSesion(null);
+        establecerCantidades(leerCarrito());
       });
   }, []);
 
@@ -87,10 +98,22 @@ export default function Aplicacion() {
     else establecerUsuarios([]);
   }, [sesion?.rol]);
 
+  function entrarConCarrito(usuario: Sesion) {
+    const cuenta = leerCarrito(usuario.id);
+    if (usuario.rol !== 'VENDEDOR' && cantidades.size) {
+      for (const [codigo, cantidad] of cantidades) {
+        cuenta.set(codigo, (cuenta.get(codigo) ?? 0) + cantidad);
+      }
+      if (guardarCarrito(cuenta, usuario.id)) guardarCarrito(new Map());
+    }
+    establecerCantidades(cuenta);
+    establecerSesion(usuario);
+  }
+
   async function iniciarSesion(correo: string, contrasena: string): Promise<string | null> {
     try {
       const usuario = await usuariosApi.iniciarSesion(correo, contrasena);
-      establecerSesion(usuario);
+      entrarConCarrito(usuario);
       establecerErrorBackend('');
       return null;
     } catch (error) {
@@ -105,7 +128,7 @@ export default function Aplicacion() {
   ): Promise<string | null> {
     try {
       const usuario = await usuariosApi.registrarCliente(nombreUsuario, correo, contrasena);
-      establecerSesion(usuario);
+      entrarConCarrito(usuario);
       establecerErrorBackend('');
       return null;
     } catch (error) {
@@ -116,6 +139,8 @@ export default function Aplicacion() {
   function cerrarSesion() {
     cerrarSesionGuardada();
     establecerSesion(null);
+    establecerCantidades(leerCarrito());
+    establecerCarritoAbierto(false);
     establecerNotificaciones([]);
     establecerNotificacionesAbiertas(false);
   }
@@ -123,43 +148,32 @@ export default function Aplicacion() {
   function agregarAlCarrito(producto: Producto) {
     if (producto.Stock < 1) return;
 
-    establecerCarrito((anterior) => {
-      const encontrado = anterior.find((elemento) => elemento.producto.Codigo === producto.Codigo);
-
-      if (encontrado) {
-        if (encontrado.cantidad >= producto.Stock) {
-          alert('Límite de stock alcanzado.');
-          return anterior;
-        }
-
-        return anterior.map((elemento) =>
-          elemento.producto.Codigo === producto.Codigo
-            ? { ...elemento, cantidad: elemento.cantidad + 1 }
-            : elemento,
-        );
-      }
-
-      return [...anterior, { producto, cantidad: 1 }];
-    });
+    if ((cantidades.get(producto.Codigo) ?? 0) >= producto.Stock) {
+      alert('Ya agregaste todas las unidades disponibles.');
+      return;
+    }
+    cambiarCantidad(producto.Codigo, 1);
   }
 
   function cambiarCantidad(codigo: string, cambio: number) {
-    establecerCarrito((anterior) =>
-      anterior
-        .map((elemento) => {
-          if (elemento.producto.Codigo !== codigo) return elemento;
-          const nuevaCantidad = elemento.cantidad + cambio;
-          const limitada = Math.min(nuevaCantidad, elemento.producto.Stock);
-          return { ...elemento, cantidad: limitada };
-        })
-        .filter((elemento) => elemento.cantidad > 0),
-    );
+    const producto = productos.find(p => p.Codigo === codigo);
+    if (!producto) return;
+    establecerCantidades(anterior => {
+      const siguiente = new Map(anterior);
+      const actual = Math.min(anterior.get(codigo) ?? 0, producto.Stock);
+      const cantidad = Math.min(actual + cambio, producto.Stock);
+      if (cantidad > 0) siguiente.set(codigo, cantidad);
+      else siguiente.delete(codigo);
+      return siguiente;
+    });
   }
 
   function quitarDelCarrito(codigo: string) {
-    establecerCarrito((anterior) =>
-      anterior.filter((elemento) => elemento.producto.Codigo !== codigo),
-    );
+    establecerCantidades(anterior => {
+      const siguiente = new Map(anterior);
+      siguiente.delete(codigo);
+      return siguiente;
+    });
   }
 
   async function reabastecer(codigo: string) {
@@ -202,20 +216,29 @@ export default function Aplicacion() {
     }
   }
 
+  function aplicarUsuario(usuario: Usuario) {
+    establecerUsuarios(anteriores => anteriores.some(u => u.id === usuario.id)
+      ? anteriores.map(u => u.id === usuario.id ? usuario : u)
+      : [...anteriores, usuario]);
+    if (usuario.id === sesion?.id) {
+      if (usuario.rol !== 'ADMIN' || usuario.estado !== 'Activo') cerrarSesion();
+      else establecerSesion(usuario);
+    }
+  }
+
   async function cambiarEstadoUsuario(id: number) {
     const usuario = usuarios.find((actual) => actual.id === id);
     if (!usuario) return;
 
     try {
       const nuevoEstado = usuario.estado === 'Activo' ? 'Inactivo' : 'Activo';
-      await usuariosApi.cambiarEstado(id, nuevoEstado);
-      await cargarUsuarios();
+      aplicarUsuario(await usuariosApi.cambiarEstado(id, nuevoEstado));
     } catch (error) {
       alert(error instanceof Error ? error.message : 'No se pudo cambiar el estado.');
     }
   }
 
-  async function confirmarPedido() {
+  function irAlCheckout() {
     if (!carrito.length) return;
 
     if (!sesion) {
@@ -225,24 +248,16 @@ export default function Aplicacion() {
       return;
     }
 
-    try {
-      const pedido = await pedidosApi.crear(
-        sesion.id,
-        carrito.map((elemento) => ({
-          productoCodigo: elemento.producto.Codigo,
-          cantidad: elemento.cantidad,
-        })),
-      );
+    establecerCarritoAbierto(false);
+    navegar('/checkout');
+    void cargarProductos();
+  }
 
-      establecerCarrito([]);
-      establecerCarritoAbierto(false);
-      await cargarProductos();
-      await cargarNotificaciones();
-      alert(`Pedido confirmado. Código: ${pedido.codigoPedido}`);
-    } catch (error) {
-      alert(error instanceof Error ? error.message : 'No se pudo confirmar el pedido.');
-      await cargarProductos();
-    }
+  function finalizarCheckout() {
+    establecerCantidades(new Map());
+    establecerCarritoAbierto(false);
+    void cargarProductos();
+    void cargarNotificaciones();
   }
 
   async function marcarNotificacionLeida(id: number) {
@@ -301,13 +316,27 @@ export default function Aplicacion() {
           element={sesion ? <Navigate to="/" replace /> : <Registro alRegistrar={registrarCliente} />}
         />
         <Route path="/" element={<Inicio />} />
-        <Route path="/catalogo" element={<Catalogo productos={productos} alAgregar={agregarAlCarrito} />} />
-        <Route path="/producto/:codigo" element={<DetalleProducto productos={productos} alAgregar={agregarAlCarrito} />} />
+        <Route path="/ayuda" element={<Ayuda key={sesion?.id ?? 'visitante'} sesion={sesion} />} />
+        <Route path="/catalogo" element={<Catalogo productos={productos} alAgregar={rol === 'VENDEDOR' ? undefined : agregarAlCarrito} />} />
+        <Route path="/producto/:codigo" element={<DetalleProducto productos={productos} alAgregar={rol === 'VENDEDOR' ? undefined : agregarAlCarrito} />} />
         <Route path="/tienda" element={<Tienda />} />
+        <Route path="/checkout" element={rol === 'VENDEDOR' ? <Navigate to="/pedidos" replace /> : sesion ? (
+          <Checkout
+            key={sesion.id}
+            carrito={carrito}
+            alConfirmar={finalizarCheckout}
+            alVolver={() => {
+              navegar('/catalogo');
+              establecerCarritoAbierto(true);
+            }}
+            alError={() => { void cargarProductos(); }}
+          />
+        ) : <Navigate to="/login" replace />} />
         <Route
           path="/pedidos"
           element={
-            sesion ? <Pedidos rol={rol} usuarioId={sesion.id} /> : <Navigate to="/login" replace />
+            sesion ? <Pedidos key={sesion.id} rol={rol} usuarioId={sesion.id} productos={productos} />
+              : <Navigate to="/login" replace />
           }
         />
         <Route
@@ -331,7 +360,7 @@ export default function Aplicacion() {
           path="/usuarios"
           element={
             sesion && rol === 'ADMIN' ? (
-              <Usuarios usuarios={usuarios} alCambiarEstado={cambiarEstadoUsuario} />
+              <Usuarios usuarios={usuarios} alGuardar={aplicarUsuario} alCambiarEstado={cambiarEstadoUsuario} />
             ) : (
               <Navigate to="/" replace />
             )
@@ -340,13 +369,13 @@ export default function Aplicacion() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
-      {carritoAbierto && (
+      {rol !== 'VENDEDOR' && carritoAbierto && (
         <div className="fondo-modal" onClick={() => establecerCarritoAbierto(false)}>
           <section className="modal-carrito carrito-completo" onClick={(evento) => evento.stopPropagation()}>
             <div className="encabezado-carrito">
               <div>
                 <h2>Carrito de compras</h2>
-                <small>{cantidadCarrito} producto(s) seleccionado(s)</small>
+                <small>{cantidadCarrito} {cantidadCarrito === 1 ? 'producto seleccionado' : 'productos seleccionados'}</small>
               </div>
               <button onClick={() => establecerCarritoAbierto(false)} aria-label="Cerrar carrito">✕</button>
             </div>
@@ -357,9 +386,8 @@ export default function Aplicacion() {
               <div className="lista-carrito-completa">
                 {carrito.map((elemento) => (
                   <article className="producto-carrito" key={elemento.producto.Codigo}>
-                    <img
-                      src={elemento.producto.Imagen}
-                      alt={elemento.producto.Nombre}
+                    <ImagenProducto
+                      producto={elemento.producto}
                       className="imagen-producto-carrito"
                     />
 
@@ -416,8 +444,8 @@ export default function Aplicacion() {
               </p>
             )}
 
-            <Boton className="ancho-completo" disabled={!carrito.length} onClick={() => void confirmarPedido()}>
-              {sesion ? 'Confirmar pedido' : 'Registrarse para comprar'}
+            <Boton className="ancho-completo" disabled={!carrito.length} onClick={irAlCheckout}>
+              {sesion ? 'Continuar con la compra' : 'Registrarse para comprar'}
             </Boton>
           </section>
         </div>

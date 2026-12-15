@@ -1,10 +1,11 @@
 import { Link, useParams } from 'react-router-dom';
 import type { Producto } from '../types';
 import Boton from '../components/atoms/Button';
+import ImagenProducto from '../components/atoms/ProductImage';
 
 interface PropiedadesDetalleProducto {
   productos: Producto[];
-  alAgregar: (producto: Producto) => void;
+  alAgregar?: (producto: Producto) => void;
 }
 
 export default function DetalleProducto({ productos, alAgregar }: PropiedadesDetalleProducto) {
@@ -31,7 +32,7 @@ export default function DetalleProducto({ productos, alAgregar }: PropiedadesDet
       <div className="row g-4 align-items-start">
         <div className="col-12 col-md-6">
           <div className="imagen-detalle-producto">
-            <img src={producto.Imagen} alt={producto.Nombre} />
+            <ImagenProducto producto={producto} />
           </div>
         </div>
         <div className="col-12 col-md-6">
@@ -39,11 +40,11 @@ export default function DetalleProducto({ productos, alAgregar }: PropiedadesDet
             <p><strong>Categoría:</strong> {producto.Categoria}</p>
             <p><strong>Marca:</strong> {producto.Marca}</p>
             <p><strong>Modelo:</strong> {producto.Modelo}</p>
-            <p><strong>Stock:</strong> {producto.Stock}</p>
+            <p><strong>Existencias:</strong> {producto.Stock}</p>
             <p className="precio">{producto.Precio.toLocaleString('es-CL')} CLP</p>
-            <Boton disabled={producto.Stock < 1} onClick={() => alAgregar(producto)}>
+            {alAgregar && <Boton disabled={producto.Stock < 1} onClick={() => alAgregar(producto)}>
               Agregar al carrito
-            </Boton>
+            </Boton>}
           </article>
         </div>
       </div>

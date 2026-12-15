@@ -1,10 +1,11 @@
 import { Link, useInRouterContext } from 'react-router-dom';
 import type { Producto } from '../../types';
 import Boton from '../atoms/Button';
+import ImagenProducto from '../atoms/ProductImage';
 
 interface PropiedadesTarjetaProducto {
   producto: Producto;
-  alAgregar: (producto: Producto) => void;
+  alAgregar?: (producto: Producto) => void;
 }
 
 export default function TarjetaProducto({ producto, alAgregar }: PropiedadesTarjetaProducto) {
@@ -13,13 +14,7 @@ export default function TarjetaProducto({ producto, alAgregar }: PropiedadesTarj
   return (
     <article className="tarjeta-producto">
       <div className="imagen-producto">
-        <img
-          src={producto.Imagen}
-          alt={producto.Nombre}
-          onError={(evento) => {
-            evento.currentTarget.style.display = 'none';
-          }}
-        />
+        <ImagenProducto producto={producto} />
         <span>{producto.Categoria}</span>
       </div>
 
@@ -41,9 +36,9 @@ export default function TarjetaProducto({ producto, alAgregar }: PropiedadesTarj
         ) : (
           <span className="enlace-detalle">Ver detalle</span>
         )}
-        <Boton disabled={producto.Stock < 1} onClick={() => alAgregar(producto)}>
+        {alAgregar && <Boton disabled={producto.Stock < 1} onClick={() => alAgregar(producto)}>
           Agregar al carrito
-        </Boton>
+        </Boton>}
       </div>
     </article>
   );

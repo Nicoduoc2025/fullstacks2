@@ -1,23 +1,47 @@
 # Pruebas de Sonido Vivo
 
-La carpeta `src/Tests` contiene **21 pruebas**. Se utilizan Vitest, React Testing Library, jsdom, mocks/espías con `vi.fn()` y limpieza automática entre pruebas.
+## Demostración de 18 casos
+
+Desde `frontend/`, ejecuta `npm test`. La selección de `vitest.config.ts` reúne **18 casos en 15 archivos**. Se esperan 15 aprobados y 3 fallidos. Vitest devuelve el código 1 porque las tres comprobaciones de demostración usan expectativas incorrectas a propósito.
+
+| Archivo en `src/Tests/demostracion/` | Expectativa intencionalmente incorrecta | Comportamiento correcto |
+| --- | --- | --- |
+| Boton.test.tsx | Un clic genera dos eventos | Un clic genera un evento |
+| Inventario.test.tsx | El listado tiene un producto adicional | El listado contiene los productos iniciales |
+| ProductoAgotado.test.tsx | Se puede agregar un producto agotado | El botón está deshabilitado |
+
+Cada uno lleva la marca `[Fallo intencional]`. Si falla cualquier otro caso, revisa el resultado aunque el total de fallos sea tres. Para guardar el detalle ejecuta `npm test -- --reporter=json --outputFile=resultado-demostracion.json`.
+
+## Verificación completa y cobertura
+
+La verificación independiente conserva los **28 archivos y 44 casos originales**. Excluye las tres demostraciones. La cobertura de esta tabla corresponde a los 44 casos.
+
+**Resultado de la suite completa** · 44 casos aprobados y 0 fallidos.
+
+| Métrica de la interfaz web | Cubierto / total | Cobertura |
+| --- | ---: | ---: |
+| Líneas | 477 / 720 | 66,25 % |
+| Sentencias | 524 / 816 | 64,21 % |
+| Funciones | 165 / 254 | 64,96 % |
+| Ramas | 417 / 604 | 69,03 % |
 
 ## Ejecución
 
+Desde `frontend/`, instala las dependencias con `npm ci` si es necesario. Ejecuta cada comando por separado.
+
 ```sh
-npm ci
-npm run test
-npm run test:coverage
+npm run test:completa
+npm run test:coverage -- --coverage.reportOnFailure
 npm run build
 ```
 
-Para generar un JSON de resultados:
+Para reproducir la medición anterior y guardar los resultados por caso, ejecuta
 
 ```sh
-npm run test:coverage -- --reporter=default --reporter=json --outputFile=testing-results.json
+npm run test:coverage -- --coverage.reportOnFailure --reporter=json --outputFile=testing-results.json
 ```
 
-## Casos incluidos
+## Archivos de la verificación completa
 
 | Archivo | Comportamiento verificado |
 | --- | --- |
@@ -28,32 +52,37 @@ npm run test:coverage -- --reporter=default --reporter=json --outputFile=testing
 | LoginCredencialesIncorrectas.test.tsx | mensaje de autenticación incorrecta |
 | ButtonPropsEvento.test.tsx | propiedades y evento del átomo Botón |
 | ProductCardDatosEvento.test.tsx | renderizado por propiedades y evento agregar |
-| ProductCardAgotado.test.tsx | comportamiento condicional sin stock |
+| ProductCardAgotado.test.tsx | comportamiento condicional sin existencias |
 | CatalogListaCompleta.test.tsx | listado completo de productos |
 | CatalogFiltrosCombinados.test.tsx | filtro combinado texto/categoría |
 | CatalogSinResultados.test.tsx | estado sin resultados |
-| StockReabastecer.test.tsx | lectura de inventario y actualización de stock |
+| StockReabastecer.test.tsx | lectura de inventario y actualización de existencias |
+| UsuariosFormulario.test.tsx | creación, edición con y sin cambio de contraseña, correo duplicado y cancelación |
 | UsuariosCambiarEstado.test.tsx | listado y cambio de estado de usuario |
 | CarritoAgregarQuitar.test.tsx | eventos y cambio de estado del carrito |
 | PedidosConsultaCondicional.test.tsx | resultado condicional de seguimiento |
-| CRUDCrearProducto.test.tsx | CREATE del repositorio de productos |
-| CRUDLeerProductos.test.tsx | READ del repositorio de productos |
-| CRUDActualizarProducto.test.tsx | UPDATE del repositorio de productos |
-| CRUDEliminarProducto.test.tsx | DELETE del repositorio de productos |
+| CRUDCrearProducto.test.tsx | creación de un producto |
+| CRUDLeerProductos.test.tsx | lectura de todos los productos |
+| CRUDActualizarProducto.test.tsx | modificación de un producto |
+| CRUDEliminarProducto.test.tsx | eliminación de un producto |
 | ProductoDetalleRuta.test.tsx | ruta parametrizada y detalle correcto |
 | BootstrapResponsivo.test.tsx | clases Bootstrap responsivas del catálogo |
+| AyudaContacto.test.tsx | solicitudes de soporte y permisos por rol |
+| CarritoPersistencia.test.tsx | recarga, aislamiento por cuenta, existencias y datos dañados |
+| Checkout.test.tsx | despacho, pago simulado y comprobante |
+| InventarioPermisos.test.tsx | lectura para vendedor y acciones para administrador |
+| PedidosHistorial.test.tsx | detalles y permisos sobre los pedidos |
+| ProductImage.test.tsx | recuperación de imágenes y aviso de error |
 
-## CRUD y fuente simulada
+## Servicios y alcance de las pruebas
 
-`src/data/productRepository.ts` implementa el patrón Repository mediante `repositorioProductos` y contiene las operaciones `crear`, `obtenerTodos`, `actualizar` y `eliminar` sobre una fuente de datos en memoria. `App.tsx` usa este repositorio y `Stock.tsx` integra las cuatro operaciones en la interfaz.
+La aplicación usa `src/services/api.ts` para acceder a la puerta de enlace de la API mediante `VITE_API_URL` (por defecto `http://localhost:8080`). Los [microservicios](../backend/ARQUITECTURA.md) de usuarios, productos, pedidos y notificaciones tienen bases de datos independientes. El carrito se guarda en `localStorage` y la sesión en `sessionStorage`. El pago es simulado.
 
-Las pruebas CRUD comprueban explícitamente el resultado de cada operación y `src/Tests/setup.ts` restablece el repositorio después de cada prueba para mantener aislamiento.
+Vitest usa React Testing Library y jsdom. Algunas pruebas simulan respuestas de la API. Las cuatro pruebas CRUD ejercitan el repositorio en memoria de `src/data/productRepository.ts`, que `src/Tests/setup.ts` restablece después de cada caso. La cobertura mide la interfaz web y no verifica la persistencia en las bases de datos ni la integración completa con la puerta de enlace.
 
 ## Cobertura
 
-Vitest está configurado con proveedor V8 y genera reportes `text`, `html`, `json-summary` y `lcov`. Ejecutar `npm run test:coverage` regenera la carpeta `coverage` con el estado exacto de esta versión.
-
-La cobertura es una medida de líneas/ramas ejecutadas y no reemplaza la calidad de las comprobaciones. La rúbrica no exige un porcentaje mínimo.
+Al finalizar correctamente, el comando de cobertura traduce los informes HTML al español mediante `scripts/traducir-cobertura.mjs`. El proveedor V8 muestra el resumen en consola. Abre `coverage/index.html` para consultar las líneas por archivo. Los datos también están en `coverage/coverage-summary.json` y `coverage/lcov.info`. El archivo `testing-results.json` contiene los resultados por caso. La carpeta `coverage/` está excluida de Git y se regenera localmente.
 
 ## Archivos incluidos/excluidos
 
@@ -64,6 +93,3 @@ La cobertura incluye `src/**/*.{ts,tsx}` y excluye:
 - declaraciones `.d.ts`,
 - `src/types.ts` (tipos sin lógica ejecutable).
 
-## Comportamientos pendientes
-
-No existe backend ni persistencia real: la fuente de productos, usuarios, pedidos y sesión es simulada/en memoria. Integraciones con pago, despacho o base de datos quedan fuera del alcance del prototipo académico.

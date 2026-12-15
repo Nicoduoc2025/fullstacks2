@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { repositorioProductos } from '../data/productRepository';
 
-test('CRUD DELETE elimina únicamente el producto indicado', () => {
+test('El repositorio elimina únicamente el producto indicado', () => {
   const before = repositorioProductos.obtenerTodos();
   const result = repositorioProductos.eliminar('GA001');
   expect(result).toHaveLength(before.length - 1);

@@ -18,5 +18,5 @@ test('Botón transmite texto, tipo, clase y evento', () => {
 
   fireEvent.click(button);
 
-  expect(click).toHaveBeenCalledTimes(2);
+  expect(click).toHaveBeenCalledTimes(1);
 });

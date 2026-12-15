@@ -8,9 +8,9 @@ function fill(email: string, password: string) {
 }
 function submit() { fireEvent.click(screen.getByRole('button', { name: /entrar al sistema/i })); }
 
-test('muestra el error devuelto por la autenticación', () => {
-  const login = vi.fn().mockReturnValue('Correo o contraseña incorrectos.');
+test('muestra el error devuelto por la autenticación', async () => {
+  const login = vi.fn().mockResolvedValue('Correo o contraseña incorrectos.');
   render(<FormularioLogin alIniciarSesion={login} />); fill('nico@example.cl', 'abcdef'); submit();
-  expect(screen.getByRole('alert')).toHaveTextContent('Correo o contraseña incorrectos.');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Correo o contraseña incorrectos.');
 });
 

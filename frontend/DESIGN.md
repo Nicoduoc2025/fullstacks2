@@ -11,9 +11,9 @@ La interfaz está organizada por niveles para que los componentes sean más fác
 
 Los nombres internos creados por el equipo se dejaron en español siempre que fue posible. Los nombres de carpetas `atoms`, `molecules` y `organisms` se mantienen porque corresponden a la estructura de Atomic Design trabajada en el proyecto.
 
-## Patrón Repository
+## Patrón de repositorio
 
-Para manejar los productos se utiliza el patrón **Repository**. Su implementación está en `src/data/productRepository.ts`.
+La aplicación gestiona productos mediante `productosApi` en `src/services/api.ts`, que se comunica con la puerta de enlace de la API. Las pruebas CRUD usan el patrón de repositorio en `src/data/productRepository.ts` para trabajar con datos en memoria.
 
 El objeto `repositorioProductos` concentra las operaciones sobre los datos simulados:
 

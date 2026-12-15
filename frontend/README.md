@@ -1,13 +1,13 @@
 # Interfaz web Sonido Vivo
 
-Frontend React + TypeScript + Vite conectado a los microservicios mediante API Gateway.
+Interfaz web desarrollada con React, TypeScript y Vite. Se conecta a los microservicios mediante la puerta de enlace de la API.
 
 ```bash
 npm install
 npm run dev
 ```
 
-La URL del Gateway se configura en `VITE_API_URL` y por defecto es `http://localhost:8080`.
+La URL de la puerta de enlace se configura en `VITE_API_URL` y por defecto es `http://localhost:8080`.
 
 Cambios principales:
 
@@ -22,4 +22,7 @@ Cambios principales:
 - CRUD de inventario mediante API REST;
 - pedidos reales almacenados por `pedido-service`;
 - notificaciones mediante `notificacion-service`;
+- creación, edición, activación y desactivación de cuentas desde **Usuarios** para administradores;
 - restricciones de interfaz según el rol.
+
+Consulta la [guía de pruebas y cobertura](TESTING.md) para reproducir la medición y consultar los resultados.

@@ -8,7 +8,7 @@ function fill(email: string, password: string) {
 }
 function submit() { fireEvent.click(screen.getByRole('button', { name: /entrar al sistema/i })); }
 
-test('rechaza correo con formato inválido sin invocar login', () => {
+test('rechaza correo con formato inválido sin iniciar sesión', () => {
   const login = vi.fn(); render(<FormularioLogin alIniciarSesion={login} />);
   fill('correo-invalido', 'abcdef'); submit();
   expect(screen.getByText('Debe ingresar un correo electrónico válido.')).toBeInTheDocument();

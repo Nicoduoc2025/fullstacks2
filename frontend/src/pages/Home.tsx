@@ -70,7 +70,10 @@ export default function Inicio() {
         <Link to="/catalogo"><Boton>Ver productos</Boton></Link>
       </section>
 
-      <footer>© 2026 Sonido Vivo</footer>
+      <footer>
+        <Link to="/ayuda" className="boton secundario">Ayuda y contacto</Link>
+        <p>© 2026 Sonido Vivo</p>
+      </footer>
     </main>
   );
 }

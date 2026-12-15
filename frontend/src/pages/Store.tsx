@@ -6,7 +6,7 @@ export default function Tienda() {
       <section className="encabezado-pagina">
         <span className="etiqueta-superior">VEN A CONOCERNOS</span>
         <h1>Tienda física y puntos de retiro</h1>
-        <p>Compra online y elige la alternativa de entrega que más te acomode.</p>
+        <p>Compra en línea y elige la alternativa de entrega que más te acomode.</p>
       </section>
 
       <div className="cuadricula-tienda">

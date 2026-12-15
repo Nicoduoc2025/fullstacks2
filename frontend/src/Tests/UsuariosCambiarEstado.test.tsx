@@ -1,23 +1,22 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import { expect, test } from 'vitest';
-import Aplicacion from '../App';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { expect, test, vi } from 'vitest';
+import { abrirComoAdministrador } from './montarAplicacion';
 import { usuariosIniciales } from '../data/Usuarios';
 
-function start(email = 'admin@sonidovivo.cl', password = 'admin123') {
-  render(<MemoryRouter initialEntries={['/login']}><Aplicacion /></MemoryRouter>);
-  fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: email } });
-  fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: password } });
-  fireEvent.click(screen.getByRole('button', { name: /entrar al sistema/i }));
-}
-function go(name: string) { fireEvent.click(screen.getByRole('link', { name })); }
-
-test('lista usuarios y permite desactivar y volver a activar una cuenta', () => {
-  start(); go('Usuarios'); expect(screen.getAllByRole('row')).toHaveLength(usuariosIniciales.length + 1);
+import { usuariosApi } from '../services/api';
+test('lista usuarios y permite desactivar y volver a activar una cuenta', async () => {
+  await abrirComoAdministrador('Usuarios'); expect(screen.getAllByRole('row')).toHaveLength(usuariosIniciales.length + 1);
   for (const u of usuariosIniciales) expect(screen.getByText(u.correo)).toBeInTheDocument();
+  let cuentas = usuariosIniciales;
+  const cambiar = vi.spyOn(usuariosApi, 'cambiarEstado').mockImplementation(async (id, estado) => {
+    cuentas = cuentas.map(u => u.id === id ? { ...u, estado } : u);
+    return cuentas.find(u => u.id === id)!;
+  });
+  vi.mocked(usuariosApi.listar).mockImplementation(async () => cuentas);
   const row = screen.getByText('cliente@gmail.com').closest('tr')!;
   fireEvent.click(within(row).getByRole('button', { name: 'Desactivar' }));
-  expect(within(row).getByText('Inactivo')).toBeInTheDocument();
+  expect(await within(row).findByText('Inactivo')).toBeInTheDocument();
   fireEvent.click(within(row).getByRole('button', { name: 'Activar' }));
-  expect(within(row).getByText('Activo')).toBeInTheDocument();
+  expect(cambiar).toHaveBeenLastCalledWith(3, 'Activo');
+  expect(await within(row).findByText('Activo')).toBeInTheDocument();
 });

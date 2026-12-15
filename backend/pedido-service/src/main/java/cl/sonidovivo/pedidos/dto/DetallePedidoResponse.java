@@ -8,5 +8,6 @@ public record DetallePedidoResponse(
         String productoNombre,
         int cantidad,
         BigDecimal precioUnitario,
-        BigDecimal subtotal) {
+        BigDecimal subtotal,
+        String productoImagen) {
 }

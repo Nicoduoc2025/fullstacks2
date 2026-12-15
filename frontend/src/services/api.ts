@@ -100,7 +100,7 @@ async function renovarAutenticacion(): Promise<boolean> {
   }
 }
 
-async function solicitar<T>(
+export async function solicitar<T>(
   ruta: string,
   opciones: RequestInit = {},
   permitirRenovacion = true,
@@ -117,7 +117,7 @@ async function solicitar<T>(
   try {
     respuesta = await fetch(`${API_URL}${ruta}`, { ...opciones, headers });
   } catch {
-    throw new Error('No se pudo conectar con el servidor. Revisa que API Gateway esté ejecutándose.');
+    throw new Error('No se pudo conectar con el servidor. Vuelve a intentarlo en unos minutos.');
   }
 
   if (respuesta.status === 401 && permitirRenovacion && obtenerTokenRenovacion()) {
@@ -125,6 +125,9 @@ async function solicitar<T>(
     if (renovada) return solicitar<T>(ruta, opciones, false);
   }
 
+  if (respuesta.status === 409 && /^\/api\/usuarios(?:\/\d+)?$/.test(ruta)) {
+    throw new Error('Ya existe un usuario con ese correo.');
+  }
   if (!respuesta.ok) {
     throw new Error(await obtenerMensajeError(respuesta));
   }
@@ -189,6 +192,20 @@ export const usuariosApi = {
     return solicitar<Usuario[]>('/api/usuarios');
   },
 
+  async crear(datos: Omit<Usuario, 'id'> & { contrasena: string }): Promise<Usuario> {
+    return solicitar<Usuario>('/api/usuarios', {
+      method: 'POST',
+      body: JSON.stringify(datos),
+    });
+  },
+
+  async actualizar(id: number, datos: Omit<Usuario, 'id'>): Promise<Usuario> {
+    return solicitar<Usuario>(`/api/usuarios/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(datos),
+    });
+  },
+
   async cambiarEstado(id: number, estado: 'Activo' | 'Inactivo'): Promise<Usuario> {
     return solicitar<Usuario>(`/api/usuarios/${id}/estado`, {
       method: 'PATCH',
@@ -233,6 +250,10 @@ export const productosApi = {
 };
 
 export const pedidosApi = {
+  async eliminar(id: number): Promise<void> {
+    return solicitar<void>(`/api/pedidos/${id}`, { method: 'DELETE' });
+  },
+
   async crear(usuarioId: number, items: { productoCodigo: string; cantidad: number }[]): Promise<Pedido> {
     return solicitar<Pedido>('/api/pedidos', {
       method: 'POST',

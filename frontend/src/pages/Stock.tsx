@@ -99,11 +99,11 @@ export default function Inventario({
         <p>
           {rol === 'ADMIN'
             ? 'Administrador: puedes crear, revisar, editar, eliminar y reabastecer productos.'
-            : 'Vendedor: puedes gestionar y reabastecer el inventario mediante la API REST.'}
+            : 'Puedes consultar los productos y sus existencias.'}
         </p>
       </section>
 
-      <form className="formulario-inventario row g-3" onSubmit={enviar}>
+      {rol === 'ADMIN' && <form className="formulario-inventario row g-3" onSubmit={enviar}>
         <div className="col-12 col-md-4 col-lg-2">
           <label htmlFor="stock-code">Código</label>
           <input id="stock-code" className="form-control" value={formulario.Codigo} disabled={Boolean(codigoEditando)} onChange={(evento) => cambiar('Codigo', evento.target.value)} required />
@@ -129,7 +129,7 @@ export default function Inventario({
           <input id="stock-price" className="form-control" type="number" min="0" value={formulario.Precio} onChange={(evento) => cambiar('Precio', Number(evento.target.value))} required />
         </div>
         <div className="col-6 col-md-3 col-lg-2">
-          <label htmlFor="stock-qty">Stock</label>
+          <label htmlFor="stock-qty">Existencias</label>
           <input id="stock-qty" className="form-control" type="number" min="0" value={formulario.Stock} onChange={(evento) => cambiar('Stock', Number(evento.target.value))} required />
         </div>
         <div className="col-12 col-lg-4">
@@ -143,13 +143,13 @@ export default function Inventario({
           )}
         </div>
         {mensaje && <p className="col-12 mensaje-inventario" role="status">{mensaje}</p>}
-      </form>
+      </form>}
 
       <div className="contenedor-tabla table-responsive">
         <table className="table align-middle">
           <thead>
             <tr>
-              <th>Código</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acciones</th>
+              <th>Código</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Existencias</th><th>Estado</th>{rol === 'ADMIN' && <th>Acciones</th>}
             </tr>
           </thead>
           <tbody>
@@ -161,13 +161,13 @@ export default function Inventario({
                 <td>{producto.Precio.toLocaleString('es-CL')} CLP</td>
                 <td>{producto.Stock}</td>
                 <td><span className={producto.Stock ? 'estado-disponible' : 'estado-agotado'}>{producto.Stock ? 'Disponible' : 'Agotado'}</span></td>
-                <td>
+                {rol === 'ADMIN' && <td>
                   <div className="d-flex flex-wrap gap-2">
                     <Boton className="pequeno" onClick={() => void alReabastecer(producto.Codigo)}><Plus size={15} /> +1</Boton>
                     <Boton className="pequeno secundario" onClick={() => editar(producto)}><Pencil size={15} /> Editar</Boton>
                     <Boton className="pequeno secundario" onClick={() => void eliminar(producto.Codigo)}><Trash2 size={15} /> Eliminar</Boton>
                   </div>
-                </td>
+                </td>}
               </tr>
             ))}
           </tbody>

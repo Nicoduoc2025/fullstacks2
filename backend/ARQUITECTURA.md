@@ -48,5 +48,5 @@ Las restricciones principales son:
 
 - catálogo público para cualquier visitante;
 - pedidos y notificaciones del cliente requieren sesión;
-- inventario y gestión de pedidos: VENDEDOR o ADMIN;
+- VENDEDOR solo puede consultar productos y pedidos. ADMIN puede gestionar ambos recursos;
 - gestión de usuarios: solo ADMIN.

@@ -34,6 +34,7 @@ export type DetallePedido = {
   id: number;
   productoCodigo: string;
   productoNombre: string;
+  productoImagen?: string | null;
   cantidad: number;
   precioUnitario: number;
   subtotal: number;

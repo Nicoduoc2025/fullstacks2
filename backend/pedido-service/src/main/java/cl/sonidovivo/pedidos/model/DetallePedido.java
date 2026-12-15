@@ -21,6 +21,9 @@ public class DetallePedido {
     @Column(name = "producto_nombre", nullable = false, length = 120)
     private String productoNombre;
 
+    @Column(name = "producto_imagen", length = 255)
+    private String productoImagen;
+
     @Column(nullable = false)
     private Integer cantidad;
 
@@ -40,6 +43,8 @@ public class DetallePedido {
     public void setProductoCodigo(String productoCodigo) { this.productoCodigo = productoCodigo; }
     public String getProductoNombre() { return productoNombre; }
     public void setProductoNombre(String productoNombre) { this.productoNombre = productoNombre; }
+    public String getProductoImagen() { return productoImagen; }
+    public void setProductoImagen(String productoImagen) { this.productoImagen = productoImagen; }
     public Integer getCantidad() { return cantidad; }
     public void setCantidad(Integer cantidad) { this.cantidad = cantidad; }
     public BigDecimal getPrecioUnitario() { return precioUnitario; }

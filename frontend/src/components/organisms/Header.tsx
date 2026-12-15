@@ -56,7 +56,7 @@ export default function Encabezado({
           <NavLink to="/tienda">Tienda y retiros</NavLink>
 
           {sesion && <NavLink to="/pedidos">{rol === 'CLIENTE' ? 'Mis pedidos' : 'Pedidos'}</NavLink>}
-          {sesion && rol !== 'CLIENTE' && <NavLink to="/stock">Control de stock</NavLink>}
+          {sesion && rol !== 'CLIENTE' && <NavLink to="/stock">Inventario</NavLink>}
           {sesion && rol === 'ADMIN' && <NavLink to="/usuarios">Usuarios</NavLink>}
         </nav>
 
@@ -73,7 +73,7 @@ export default function Encabezado({
             </button>
           )}
 
-          <button
+          {rol !== 'VENDEDOR' && <button
             type="button"
             className="boton-carrito"
             onClick={alAbrirCarrito}
@@ -81,7 +81,7 @@ export default function Encabezado({
           >
             <ShoppingCart size={19} />
             <span>{cantidadCarrito}</span>
-          </button>
+          </button>}
 
           {sesion ? (
             <button type="button" className="cerrar-sesion" onClick={manejarCierreSesion}>

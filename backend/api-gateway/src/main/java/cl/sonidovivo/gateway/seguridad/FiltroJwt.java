@@ -100,15 +100,33 @@ public class FiltroJwt extends OncePerRequestFilter {
         String metodo = request.getMethod();
 
         if (ruta.startsWith("/api/usuarios/interno/")) return false;
+        if (ruta.startsWith("/api/soporte/")) {
+            if (("POST".equals(metodo) && "/api/soporte/solicitudes".equals(ruta))
+                    || ("GET".equals(metodo) && "/api/soporte/solicitudes/mias".equals(ruta))) {
+                return "CLIENTE".equals(rol) || ROLES_GESTION.contains(rol);
+            }
+            return ROLES_GESTION.contains(rol);
+        }
         if (ruta.equals("/api/usuarios/validar-token")) return true;
         if (ruta.startsWith("/api/usuarios")) return "ADMIN".equals(rol);
 
+        if ("VENDEDOR".equals(rol) && (ruta.startsWith("/api/productos") || ruta.startsWith("/api/pedidos"))) {
+            return "GET".equals(metodo);
+        }
+
         if (ruta.startsWith("/api/productos")) {
-            return ROLES_GESTION.contains(rol);
+            return "ADMIN".equals(rol);
         }
 
         if (ruta.startsWith("/api/pedidos")) {
+            if ("/api/pedidos/checkout".equals(ruta)) {
+                return "POST".equalsIgnoreCase(metodo)
+                        && ("CLIENTE".equals(rol) || ROLES_GESTION.contains(rol));
+            }
             if ("POST".equalsIgnoreCase(metodo) && "/api/pedidos".equals(ruta)) return true;
+            if ("DELETE".equalsIgnoreCase(metodo) && ruta.matches("/api/pedidos/[0-9]+")) {
+                return "CLIENTE".equals(rol) || ROLES_GESTION.contains(rol);
+            }
 
             if (ruta.startsWith("/api/pedidos/usuario/")) {
                 Long idRuta = ultimoNumero(ruta);

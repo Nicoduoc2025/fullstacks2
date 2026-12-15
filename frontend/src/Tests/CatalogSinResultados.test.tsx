@@ -24,7 +24,7 @@ test('búsqueda sin coincidencias muestra cero y ninguna tarjeta', () => {
 
   search('inexistente-xyz');
 
-  expect(screen.getByText('1 producto(s) encontrados')).toBeInTheDocument();
+  expect(screen.getByText('0 productos encontrados')).toBeInTheDocument();
 
   expect(
     screen.queryByRole('heading', { level: 3 })

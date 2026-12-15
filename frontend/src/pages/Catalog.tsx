@@ -4,7 +4,7 @@ import TarjetaProducto from '../components/molecules/ProductCard';
 
 interface PropiedadesCatalogo {
   productos: Producto[];
-  alAgregar: (producto: Producto) => void;
+  alAgregar?: (producto: Producto) => void;
 }
 
 export default function Catalogo({ productos, alAgregar }: PropiedadesCatalogo) {
@@ -59,7 +59,7 @@ export default function Catalogo({ productos, alAgregar }: PropiedadesCatalogo) 
       </div>
 
       <p className="texto-secundario cantidad-resultados">
-        {productosFiltrados.length} producto(s) encontrados
+        {productosFiltrados.length} {productosFiltrados.length === 1 ? 'producto encontrado' : 'productos encontrados'}
       </p>
 
       <div className="row g-3 cuadricula-productos-bootstrap">

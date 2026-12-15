@@ -7,6 +7,8 @@ import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import cl.sonidovivo.pedidos.client.*;
@@ -32,32 +34,20 @@ public class PedidoService {
 
     @Transactional
     public PedidoResponse crear(CrearPedidoRequest solicitud) {
+        return crearConSubtotal(solicitud, null);
+    }
+
+    @Transactional
+    public PedidoResponse crearConSubtotal(CrearPedidoRequest solicitud, BigDecimal subtotalEsperado) {
         UsuarioInternoResponse usuario = clienteUsuarios.buscarInterno(solicitud.usuarioId());
         if (usuario == null || !usuario.activo()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El usuario no está habilitado para comprar.");
         }
 
-        Map<String, Integer> cantidades = new LinkedHashMap<>();
-        for (ItemPedidoRequest item : solicitud.items()) {
-            String codigo = item.productoCodigo().trim().toUpperCase();
-            cantidades.merge(codigo, item.cantidad(), Integer::sum);
-        }
-
-        List<ProductoExternoResponse> productos = new ArrayList<>();
-        for (var entrada : cantidades.entrySet()) {
-            ProductoExternoResponse producto;
-            try {
-                producto = clienteProductos.buscarPorCodigo(entrada.getKey());
-            } catch (Exception e) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Producto no disponible: " + entrada.getKey());
-            }
-
-            if (!Boolean.TRUE.equals(producto.activo()) || producto.stock() < entrada.getValue()) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Stock insuficiente para " + entrada.getKey() + ".");
-            }
-            productos.add(producto);
+        var cantidades = agruparCantidades(solicitud.items());
+        var productos = consultarProductos(cantidades);
+        if (subtotalEsperado != null) {
+            verificarSubtotal(productos, cantidades, subtotalEsperado);
         }
 
         for (ProductoExternoResponse producto : productos) {
@@ -79,6 +69,7 @@ public class PedidoService {
             DetallePedido detalle = new DetallePedido();
             detalle.setProductoCodigo(producto.codigo());
             detalle.setProductoNombre(producto.nombre());
+            detalle.setProductoImagen(producto.imagen());
             detalle.setCantidad(cantidad);
             detalle.setPrecioUnitario(producto.precio());
             detalle.setSubtotal(subtotal);
@@ -89,11 +80,65 @@ public class PedidoService {
         pedido.setTotal(total);
         Pedido guardado = repositorio.save(pedido);
 
-        notificar(guardado,
+        Runnable notificarConfirmacion = () -> notificar(guardado,
                 "Pedido confirmado",
                 "Tu pedido " + guardado.getCodigoPedido() + " fue registrado correctamente.");
+        if (subtotalEsperado == null) {
+            notificarConfirmacion.run();
+        } else {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    notificarConfirmacion.run();
+                }
+            });
+        }
 
         return aResponse(guardado);
+    }
+
+    public void validarSubtotal(List<ItemPedidoRequest> items, BigDecimal subtotalEsperado) {
+        var cantidades = agruparCantidades(items);
+        verificarSubtotal(consultarProductos(cantidades), cantidades, subtotalEsperado);
+    }
+
+    private Map<String, Integer> agruparCantidades(List<ItemPedidoRequest> items) {
+        Map<String, Integer> cantidades = new LinkedHashMap<>();
+        for (ItemPedidoRequest item : items) {
+            String codigo = item.productoCodigo().trim().toUpperCase();
+            cantidades.merge(codigo, item.cantidad(), Integer::sum);
+        }
+        return cantidades;
+    }
+
+    private List<ProductoExternoResponse> consultarProductos(Map<String, Integer> cantidades) {
+        List<ProductoExternoResponse> productos = new ArrayList<>();
+        for (var entrada : cantidades.entrySet()) {
+            ProductoExternoResponse producto;
+            try {
+                producto = clienteProductos.buscarPorCodigo(entrada.getKey());
+            } catch (Exception e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Producto no disponible: " + entrada.getKey());
+            }
+            if (!Boolean.TRUE.equals(producto.activo()) || producto.stock() < entrada.getValue()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Stock insuficiente para " + entrada.getKey() + ".");
+            }
+            productos.add(producto);
+        }
+        return productos;
+    }
+
+    private void verificarSubtotal(List<ProductoExternoResponse> productos, Map<String, Integer> cantidades,
+            BigDecimal subtotalEsperado) {
+        BigDecimal subtotal = productos.stream()
+                .map(producto -> producto.precio().multiply(
+                        BigDecimal.valueOf(cantidades.get(producto.codigo().toUpperCase()))))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (subtotal.compareTo(subtotalEsperado) != 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El precio cambió. Revisa el carrito.");
+        }
     }
 
     @Transactional(readOnly = true)
@@ -137,9 +182,13 @@ public class PedidoService {
     }
 
     @Transactional
-    public void eliminar(Long id) {
+    public void eliminar(Long id, UsuarioClient.UsuarioAutenticado usuario) {
         Pedido pedido = repositorio.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido no encontrado."));
+        boolean gestion = "ADMIN".equals(usuario.rol()) || "VENDEDOR".equals(usuario.rol());
+        if (!gestion && !("CLIENTE".equals(usuario.rol()) && pedido.getUsuarioId().equals(usuario.id()))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permiso para eliminar este pedido.");
+        }
         repositorio.delete(pedido);
     }
 
@@ -165,7 +214,8 @@ public class PedidoService {
                         detalle.getProductoNombre(),
                         detalle.getCantidad(),
                         detalle.getPrecioUnitario(),
-                        detalle.getSubtotal()))
+                        detalle.getSubtotal(),
+                        detalle.getProductoImagen()))
                 .collect(Collectors.toList());
 
         return new PedidoResponse(
