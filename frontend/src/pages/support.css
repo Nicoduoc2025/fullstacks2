@@ -1,0 +1,68 @@
+.soporte-formulario,
+.soporte-historial {
+  margin: 24px 0;
+}
+
+.soporte-formulario fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.soporte-formulario legend {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.soporte-formulario fieldset,
+.soporte-solicitudes,
+.soporte-detalle {
+  display: grid;
+  gap: 12px;
+}
+
+.soporte-formulario label,
+.soporte-solicitudes label {
+  display: grid;
+  gap: 6px;
+}
+
+.soporte-formulario :is(input, select, textarea),
+.soporte-solicitudes select {
+  width: 100%;
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  background: var(--fondo);
+  color: inherit;
+  padding: 10px 12px;
+  font: inherit;
+}
+
+.soporte-formulario button {
+  justify-self: start;
+}
+
+.soporte-solicitud {
+  background: var(--tarjeta);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+.soporte-solicitud small {
+  color: var(--secundario);
+}
+
+.soporte-solicitud h3 {
+  margin: 6px 0;
+}
+
+.soporte-detalle {
+  margin-top: 12px;
+}
+
+.soporte-detalle p {
+  white-space: pre-wrap;
+}
